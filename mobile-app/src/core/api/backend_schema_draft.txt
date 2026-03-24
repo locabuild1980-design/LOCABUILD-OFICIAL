@@ -1,0 +1,50 @@
+// prisma/schema.prisma
+
+model Order {
+  id                String   @id @default(uuid())
+  equipmentId       String
+  userId            String
+  amount            Float
+  depositAmount     Float    // Valor da Caução
+  status            String   @default("AWAITING_PAYMENT")
+  logisticsType     String   // PICKUP, DELIVERY, POOL
+  deliveryPartnerId String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  payments          Payment[]
+}
+
+model Payment {
+  id              String   @id @default(uuid())
+  orderId         String
+  order           Order    @relation(fields: [orderId], references: [id])
+  providerId      String   // ID no gateway (ex: Stripe, MercadoPago, etc)
+  amount          Float
+  pixQrCode       String?  @db.Text
+  pixCopiaECola   String?  @db.Text
+  status          String   @default("PENDING")
+  type            String   // RENTAL_FEE, DEPOSIT
+  createdAt       DateTime @default(now())
+}
+
+// src/payments/payments.controller.ts (Exemplo simplificado)
+
+@Controller('payments')
+export class PaymentsController {
+  @Post('pix')
+  async createPix(@Body() data: { amount: number, orderId: string }) {
+    // Lógica para gerar PIX Real (Stripe/MercadoPago/Efí)
+    return {
+      paymentId: 'pay_123',
+      qrCode: '...', // base64
+      qrCodeLink: 'pix-copia-e-cola-aqui',
+      status: 'PENDING'
+    };
+  }
+
+  @Post('split')
+  async createSplit(@Body() data: any) {
+    // Lógica de Split: 85% locador, 15% LocaBuild
+    return { success: true };
+  }
+}
